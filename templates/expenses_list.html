@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Pengeluaran — Finansial{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Pengeluaran</h1>
+  <a href="{{ url_for('expenses_new') }}" class="btn btn-primary btn-sm">+ Tambah</a>
+</div>
+
+{% if expenses %}
+<div class="stack-sm">
+  {% for e in expenses %}
+  <div class="card">
+    <div class="row">
+      <div>
+        <p class="font-medium text-sm">{{ e.category }}</p>
+        <p class="text-xs text-muted">
+          {{ e.date }}{% if e.wallets %} · {{ e.wallets.name }}{% endif %}{% if e.description %} · {{ e.description }}{% endif %}
+        </p>
+      </div>
+      <span class="font-mono font-medium text-danger">-{{ fmt_rupiah(e.amount) }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><span class="emoji">📭</span><p>Belum ada pengeluaran.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Finansial{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Top row: Net asset + Discipline -->
+<div class="row" style="margin-bottom: 28px; align-items: flex-start;">
+  <div>
+    <p class="text-sm text-muted" style="margin-bottom: 4px;">Total Aset Bersih</p>
+    <div class="big-number">{{ fmt_rupiah(net_asset) }}</div>
+  </div>
+  <div style="text-align: right;">
+    <p class="text-xs text-muted" style="margin-bottom: 4px;">Disiplin Alokasi</p>
+    <div class="big-number {% if discipline >= 90 %}text-success{% elif discipline >= 70 %}text-warning{% else %}text-danger{% endif %}" style="font-size: 28px;">
+      {{ discipline }}%
+    </div>
+  </div>
+</div>
+
+<!-- Wallets -->
+<div style="margin-bottom: 28px;">
+  <div class="row" style="margin-bottom: 10px;">
+    <p class="section-label" style="margin-bottom: 0;">Dompet</p>
+    <a href="{{ url_for('wallets') }}" class="text-xs text-primary" style="text-decoration: none;">Lihat semua →</a>
+  </div>
+  {% if wallets %}
+  <div class="grid-2">
+    {% for w in wallets %}
+    {% set pct = ((w.current_balance / w.target_amount) * 100)|round|int if w.target_amount > 0 else 0 %}
+    {% set bar_color = '#10b981' if pct >= 80 else '#f59e0b' if pct >= 50 else '#ef4444' %}
+    <div class="card">
+      <div class="row" style="margin-bottom: 8px;">
+        <div>
+          <p class="font-medium text-sm">{{ w.name }}</p>
+          <span class="badge" style="background: {{ wallet_type_colors[w.type] }}22; color: {{ wallet_type_colors[w.type] }};">
+            {{ wallet_type_labels[w.type] }}
+          </span>
+        </div>
+        <span class="text-sm font-mono">{{ pct }}%</span>
+      </div>
+      <div class="progress-wrap" style="margin-bottom: 8px;">
+        <div class="progress-bar" style="width: {{ [pct, 100]|min }}%; background: {{ bar_color }};"></div>
+      </div>
+      <div class="row text-xs text-muted">
+        <span>{{ fmt_rupiah(w.current_balance) }}</span>
+        <span>Target: {{ fmt_rupiah(w.target_amount) }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="emoji">👛</span>
+    <p>Belum ada dompet. <a href="{{ url_for('wallets') }}">Tambah sekarang</a></p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Charts -->
+{% if pie_data or line_data %}
+<div class="grid-2" style="margin-bottom: 28px;">
+  {% if pie_data %}
+  <div class="card">
+    <p class="font-medium text-sm" style="margin-bottom: 12px;">Pengeluaran Bulan Ini</p>
+    <canvas id="pieChart" height="180"></canvas>
+  </div>
+  {% endif %}
+  {% if line_data %}
+  <div class="card">
+    <p class="font-medium text-sm" style="margin-bottom: 12px;">Tren 6 Bulan</p>
+    <canvas id="lineChart" height="180"></canvas>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Insights -->
+<div style="margin-bottom: 80px;">
+  <p class="section-label">Insight</p>
+  <div class="stack-sm">
+    <!-- Surplus/deficit -->
+    <div class="card {{ 'success' if surplus >= 0 else 'danger' }}">
+      <div class="insight">
+        <span class="insight-icon">{{ '📈' if surplus >= 0 else '📉' }}</span>
+        <div>
+          <p class="font-medium text-sm">{{ 'Surplus bulan ini' if surplus >= 0 else 'Defisit bulan ini' }}</p>
+          <p class="text-xs text-muted">{{ fmt_rupiah(surplus|abs) }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% for w in underfunded %}
+    <div class="card warning">
+      <div class="insight">
+        <span class="insight-icon">⚠️</span>
+        <div>
+          <p class="font-medium text-sm">{{ w.name }} kurang terisi</p>
+          <p class="text-xs text-muted">{{ fmt_rupiah(w.current_balance) }} dari target {{ fmt_rupiah(w.target_amount) }}</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% for ob in over_budget %}
+    <div class="card danger">
+      <div class="insight">
+        <span class="insight-icon">🚨</span>
+        <div>
+          <p class="font-medium text-sm">{{ ob.category }} melebihi budget</p>
+          <p class="text-xs text-muted">{{ fmt_rupiah(ob.spent) }} dari budget {{ fmt_rupiah(ob.target) }}</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% if not underfunded and not over_budget and surplus >= 0 %}
+    <div class="card success">
+      <div class="insight">
+        <span class="insight-icon">✅</span>
+        <p class="text-sm">Semua dalam kondisi baik bulan ini</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- FAB -->
+<div class="fab-group">
+  <a href="{{ url_for('expenses_new') }}" class="btn btn-danger fab">+ Pengeluaran</a>
+  <a href="{{ url_for('income_new') }}" class="btn btn-primary fab">+ Pemasukan</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#ec4899','#8b5cf6','#14b8a6','#f97316','#84cc16'];
+const fmt = v => 'Rp ' + v.toLocaleString('id-ID');
+
+{% if pie_data %}
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ pie_data | map(attribute='name') | list | tojson }},
+    datasets: [{
+      data: {{ pie_data | map(attribute='value') | list | tojson }},
+      backgroundColor: COLORS,
+      borderWidth: 0,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    cutout: '60%',
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } },
+      tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } }
+    }
+  }
+});
+{% endif %}
+
+{% if line_data %}
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: {{ line_data | map(attribute='month') | list | tojson }},
+    datasets: [
+      {
+        label: 'Pemasukan',
+        data: {{ line_data | map(attribute='income') | list | tojson }},
+        borderColor: '#6366f1', backgroundColor: '#6366f120',
+        tension: 0.3, borderWidth: 2, pointRadius: 0, fill: true
+      },
+      {
+        label: 'Pengeluaran',
+        data: {{ line_data | map(attribute='expense') | list | tojson }},
+        borderColor: '#ef4444', backgroundColor: '#ef444420',
+        tension: 0.3, borderWidth: 2, pointRadius: 0, fill: true
+      }
+    ]
+  },
+  options: {
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { grid: { color: '#f0f0ee' }, ticks: { font: { size: 11 }, callback: v => 'Rp ' + (v/1e6).toFixed(1) + 'jt' } }
+    },
+    plugins: {
+      legend: { labels: { font: { size: 11 }, padding: 12 } },
+      tooltip: { callbacks: { label: ctx => fmt(ctx.raw) } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

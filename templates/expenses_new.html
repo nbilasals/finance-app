@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Tambah Pengeluaran — Finansial{% endblock %}
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 class="page-title">Tambah Pengeluaran</h1>
+</div>
+
+<form method="POST" class="stack">
+  <div class="form-group">
+    <label class="form-label">Tanggal</label>
+    <input type="date" name="date" value="{{ today }}" required class="form-input">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Kategori</label>
+    <select name="category" class="form-select">
+      {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Jumlah</label>
+    <div class="input-prefix">
+      <span class="prefix">Rp</span>
+      <input type="text" name="amount" placeholder="100.000" required class="form-input" oninput="fmtNum(this)">
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Deskripsi (opsional)</label>
+    <input type="text" name="description" placeholder="Makan siang" class="form-input">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Dari Dompet</label>
+    <select name="wallet_id" class="form-select">
+      {% for w in wallets %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-full">✓ Simpan Pengeluaran</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+function fmtNum(el) {
+  const raw = el.value.replace(/\D/g, '');
+  el.value = raw ? parseInt(raw).toLocaleString('id-ID') : '';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Dompet — Finansial{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Dompet</h1>
+</div>
+
+<div class="stack-sm" style="margin-bottom: 24px;">
+  {% for w in wallets %}
+  <div class="card">
+    <div class="row" style="margin-bottom: 8px;">
+      <div>
+        <p class="font-medium text-sm">{{ w.name }}</p>
+        <span class="badge" style="background: {{ w.type_color }}22; color: {{ w.type_color }};">{{ w.type_label }}</span>
+      </div>
+      <div style="text-align:right;">
+        <p class="font-mono font-medium text-sm">{{ fmt_rupiah(w.current_balance) }}</p>
+        <p class="text-xs text-muted">{{ w.pct }}% terisi</p>
+      </div>
+    </div>
+    {% set bar_color = '#10b981' if w.pct >= 80 else '#f59e0b' if w.pct >= 50 else '#ef4444' %}
+    <div class="progress-wrap" style="margin-bottom: 6px;">
+      <div class="progress-bar" style="width: {{ [w.pct, 100]|min }}%; background: {{ bar_color }};"></div>
+    </div>
+    <p class="text-xs text-muted">Target: {{ fmt_rupiah(w.target_amount) }}</p>
+  </div>
+  {% endfor %}
+</div>
+
+<details class="card" style="cursor:pointer;">
+  <summary class="font-medium text-sm" style="list-style:none; display:flex; justify-content:space-between;">
+    <span>+ Tambah Dompet Baru</span><span>+</span>
+  </summary>
+  <form method="POST" class="stack" style="margin-top:16px;">
+    <div class="form-group">
+      <label class="form-label">Nama</label>
+      <input type="text" name="name" placeholder="Dana Darurat" required class="form-input">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipe</label>
+      <select name="type" class="form-select">
+        {% for t in wallet_types %}<option value="{{ t }}">{{ wallet_type_labels[t] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Target Saldo</label>
+      <div class="input-prefix">
+        <span class="prefix">Rp</span>
+        <input type="text" name="target" placeholder="30.000.000" class="form-input" oninput="fmtNum(this)">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+  </form>
+</details>
+{% endblock %}
+{% block scripts %}
+<script>function fmtNum(el){const r=el.value.replace(/\D/g,'');el.value=r?parseInt(r).toLocaleString('id-ID'):''}</script>
+{% endblock %}

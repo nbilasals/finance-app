@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Pemasukan — Finansial{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Pemasukan</h1>
+  <a href="{{ url_for('income_new') }}" class="btn btn-primary btn-sm">+ Tambah</a>
+</div>
+
+{% if incomes %}
+<div class="stack-sm">
+  {% for i in incomes %}
+  <div class="card">
+    <div class="row">
+      <div>
+        <p class="font-medium text-sm">{{ source_labels.get(i.source, i.source) }}</p>
+        <p class="text-xs text-muted">
+          {{ i.date | replace('-', '/') }}{% if i.notes %} · {{ i.notes }}{% endif %}
+        </p>
+      </div>
+      <span class="font-mono font-medium text-success">+{{ fmt_rupiah(i.amount) }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <span class="emoji">📭</span>
+  <p>Belum ada pemasukan dicatat.</p>
+</div>
+{% endif %}
+{% endblock %}

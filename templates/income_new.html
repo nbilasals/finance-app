@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Tambah Pemasukan — Finansial{% endblock %}
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 class="page-title">Tambah Pemasukan</h1>
+  <p class="text-sm text-muted" style="margin-top: 4px;">Alokasi otomatis berdasarkan aturan yang sudah kamu set</p>
+</div>
+
+<form method="POST" action="{{ url_for('income_new') }}" class="stack">
+  <input type="hidden" name="step" value="1">
+
+  <div class="form-group">
+    <label class="form-label">Tanggal</label>
+    <input type="date" name="date" value="{{ today }}" required class="form-input">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Sumber</label>
+    <select name="source" class="form-select">
+      {% for s in sources %}
+      <option value="{{ s }}">{{ source_labels[s] }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Jumlah</label>
+    <div class="input-prefix">
+      <span class="prefix">Rp</span>
+      <input type="text" name="amount" id="amount" placeholder="5.000.000" required class="form-input" oninput="fmtNum(this)">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Catatan (opsional)</label>
+    <input type="text" name="notes" placeholder="Gaji bulan Februari" class="form-input">
+  </div>
+
+  <button type="submit" class="btn btn-primary btn-full">Lanjut → Preview Alokasi</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fmtNum(el) {
+  const raw = el.value.replace(/\D/g, '');
+  el.value = raw ? parseInt(raw).toLocaleString('id-ID') : '';
+}
+</script>
+{% endblock %}

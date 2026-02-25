@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Preview Alokasi — Finansial{% endblock %}
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 class="page-title">Preview Alokasi</h1>
+  <p class="text-sm text-muted" style="margin-top: 4px;">
+    {{ source_label }} · {{ fmt_rupiah(amount) }}
+  </p>
+</div>
+
+<form method="POST" action="{{ url_for('income_new') }}" class="stack" id="allocForm">
+  <input type="hidden" name="step" value="2">
+  <input type="hidden" name="date" value="{{ date }}">
+  <input type="hidden" name="source" value="{{ source }}">
+  <input type="hidden" name="amount" value="{{ amount }}">
+  <input type="hidden" name="notes" value="{{ notes }}">
+
+  {% for a in allocations %}
+  <div class="card">
+    <input type="hidden" name="wallet_id" value="{{ a.wallet_id }}">
+    <input type="hidden" name="recommended" value="{{ a.recommended }}">
+    <div class="row" style="margin-bottom: 8px;">
+      <p class="font-medium text-sm">{{ a.wallet_name }}</p>
+      <span class="text-xs text-muted">Rekomendasi: {{ fmt_rupiah(a.recommended) }} ({{ a.percentage }}%)</span>
+    </div>
+    <div class="input-prefix">
+      <span class="prefix">Rp</span>
+      <input type="text" name="actual" value="{{ a.actual | int | string | int_fmt }}"
+        class="form-input actual-input" data-raw="{{ a.actual }}"
+        oninput="fmtNum(this); updateRemaining();">
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Remaining indicator -->
+  <div class="card" id="remainCard">
+    <div class="row">
+      <span class="text-sm">Sisa tidak teralokasi</span>
+      <span class="font-mono font-medium" id="remainAmt">Rp 0</span>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('income_new') }}" class="btn btn-secondary" style="flex: 1; text-align: center;">← Kembali</a>
+    <button type="submit" class="btn btn-primary" style="flex: 1;">✓ Simpan</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const totalIncome = {{ amount }};
+
+function fmtNum(el) {
+  const raw = el.value.replace(/\D/g, '');
+  el.dataset.raw = raw || '0';
+  el.value = raw ? parseInt(raw).toLocaleString('id-ID') : '';
+}
+
+function updateRemaining() {
+  const inputs = document.querySelectorAll('.actual-input');
+  let totalAlloc = 0;
+  inputs.forEach(inp => totalAlloc += parseInt(inp.dataset.raw || '0'));
+  const remain = totalIncome - totalAlloc;
+  const el = document.getElementById('remainAmt');
+  const card = document.getElementById('remainCard');
+  el.textContent = (remain < 0 ? '-' : '') + 'Rp ' + Math.abs(remain).toLocaleString('id-ID');
+  el.className = 'font-mono font-medium ' + (remain === 0 ? 'text-success' : remain < 0 ? 'text-danger' : 'text-warning');
+}
+
+// Init
+document.querySelectorAll('.actual-input').forEach(el => {
+  el.dataset.raw = el.dataset.raw;
+});
+updateRemaining();
+</script>
+{% endblock %}

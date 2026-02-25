@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Budget — Finansial{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Budget · {{ month }}</h1>
+</div>
+
+<div class="stack-sm" style="margin-bottom: 24px;">
+  {% for r in rows %}
+  <div class="card {{ 'danger' if r.over else '' }}">
+    <div class="row" style="margin-bottom: 8px;">
+      <span class="font-medium text-sm">{{ r.category }}</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        {% if r.over %}<span class="text-xs text-danger font-medium">Over!</span>{% endif %}
+        <span class="text-xs text-muted">{{ fmt_rupiah(r.spent) }} / {{ fmt_rupiah(r.target) if r.target > 0 else '—' }}</span>
+      </div>
+    </div>
+    {% if r.target > 0 %}
+    <div class="progress-wrap">
+      <div class="progress-bar" style="width: {{ [r.pct, 100]|min }}%; background: {{ '#ef4444' if r.over else '#10b981' if r.pct >= 80 else '#f59e0b' }};"></div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Set budget form -->
+<details class="card" style="cursor:pointer;">
+  <summary class="font-medium text-sm" style="list-style:none; display:flex; justify-content:space-between;">
+    <span>Set / Edit Budget Kategori</span><span>+</span>
+  </summary>
+  <form method="POST" class="stack" style="margin-top:16px;">
+    <div class="form-group">
+      <label class="form-label">Kategori</label>
+      <select name="category" class="form-select">
+        {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Target Budget</label>
+      <div class="input-prefix">
+        <span class="prefix">Rp</span>
+        <input type="text" name="amount" placeholder="500.000" required class="form-input" oninput="fmtNum(this)">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+  </form>
+</details>
+{% endblock %}
+{% block scripts %}
+<script>function fmtNum(el){const r=el.value.replace(/\D/g,'');el.value=r?parseInt(r).toLocaleString('id-ID'):''}</script>
+{% endblock %}

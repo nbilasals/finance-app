@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Aturan Alokasi — Finansial{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Aturan Alokasi</h1>
+</div>
+<p class="text-sm text-muted" style="margin-bottom: 24px;">
+  Aturan ini dipakai untuk menghitung alokasi otomatis saat kamu input pemasukan.
+</p>
+
+<div class="stack" style="margin-bottom: 24px;">
+  {% for s in sources %}
+  {% set src_rules = grouped[s] %}
+  {% if src_rules %}
+  <div>
+    <div class="row" style="margin-bottom: 8px;">
+      <p class="font-medium text-sm">{{ source_labels[s] }}</p>
+      {% set total = grouped[s ~ '_total'] %}
+      <span class="text-xs font-mono {{ 'text-success' if total == 100 else 'text-danger' if total > 100 else 'text-warning' }}">
+        {{ total }}%
+      </span>
+    </div>
+    <div class="stack-sm">
+      {% for r in src_rules %}
+      <div class="card">
+        <div class="row">
+          <span class="text-sm">{{ r.wallets.name if r.wallets else '?' }}</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="font-mono text-sm">{{ r.percentage }}%</span>
+            <form method="POST" style="display:inline;">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="rule_id" value="{{ r.id }}">
+              <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Hapus aturan ini?')">✕</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+
+<details class="card" style="cursor:pointer;">
+  <summary class="font-medium text-sm" style="list-style:none; display:flex; justify-content:space-between;">
+    <span>+ Tambah Aturan</span><span>+</span>
+  </summary>
+  <form method="POST" class="stack" style="margin-top:16px;">
+    <input type="hidden" name="action" value="add">
+    <div class="form-group">
+      <label class="form-label">Sumber Pemasukan</label>
+      <select name="source" class="form-select">
+        {% for s in sources %}<option value="{{ s }}">{{ source_labels[s] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Dompet Tujuan</label>
+      <select name="wallet_id" class="form-select">
+        {% for w in wallets %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Persentase</label>
+      <div class="input-prefix">
+        <input type="number" name="percentage" placeholder="20" min="1" max="100" required class="form-input" style="padding-right:30px;">
+        <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;">%</span>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">Tambah Aturan</button>
+  </form>
+</details>
+{% endblock %}
